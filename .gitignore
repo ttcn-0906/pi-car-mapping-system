@@ -1,0 +1,7 @@
+system*
+metadata.db
+
+__pycache__
+
+static/panoramas/*
+static/uploads/*

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mapping system</title>
+    <meta name="description" content="Interactive 360-degree panorama mapping system.">
+    
+    <!-- Leaflet.js CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Pannellum CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
+    
+    <!-- Custom Style Sheet -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <!-- Header navigation bar -->
+    <header id="main-header">
+        <div class="logo-container">
+            <h1 class="logo-text">mapping system</h1>
+        </div>
+        <div class="header-actions">
+            <div class="status-badge" id="stats-badge">
+                <span class="status-dot"></span>
+                <span id="processed-count">0 Waypoints Collected</span>
+            </div>
+            <button class="btn-secondary" id="btn-refresh" title="Refresh data points">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/>
+                </svg>
+                重新整理
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace Dashboard Grid -->
+    <main class="dashboard-container" id="dashboard-main">
+        
+        <!-- Left Section: 2D Path Map & List -->
+        <section class="left-panel" id="panel-navigation">
+            
+            <!-- Map Card -->
+            <div class="map-card" id="card-map">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/>
+                        </svg>
+                        軌跡地圖 (2D Grid Path)
+                    </div>
+                    <span id="map-coords-display" style="font-size: 0.8rem; color: var(--text-muted); font-family: monospace;">Cursor: X: 0.00, Y: 0.00</span>
+                </div>
+                <!-- Leaflet Mount Div -->
+                <div id="map-container"></div>
+            </div>
+
+            <!-- Waypoint List Sidebar Card -->
+            <aside class="waypoints-card" id="card-waypoints">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5zm0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5zm0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.68-1.5-1.5-1.5zM7 19h14v-2H7v2zm0-6h14v-2H7v2zm0-8v2h14V5H7z"/>
+                        </svg>
+                        歷史收集點位 (Waypoints)
+                    </div>
+                </div>
+                <div class="waypoint-list" id="waypoint-list-container">
+                    <!-- Dynamic rendering by JS -->
+                </div>
+            </aside>
+            
+        </section>
+
+        <!-- Right Section: Panorama Street View Viewer -->
+        <section class="right-panel" id="panel-streetview">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z"/>
+                    </svg>
+                    360° 全景街景瀏覽 (Street View)
+                </div>
+            </div>
+
+            <!-- Panorama Viewer Container -->
+            <div class="panorama-view-wrapper">
+                
+                <!-- Placeholder Screen when no node is selected -->
+                <div class="viewer-placeholder" id="viewer-placeholder">
+                    <svg viewBox="0 0 24 24">
+                        <defs>
+                            <linearGradient id="placeholder-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#475569"/>
+                                <stop offset="100%" stop-color="#64748b"/>
+                            </linearGradient>
+                        </defs>
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.53c-.26-.81-1-1.4-1.9-1.4h-1v-3c0-.55-.45-1-1-1h-6v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.4z"/>
+                    </svg>
+                    <div id="placeholder-status-text">
+                        <h3>啟動街景視窗</h3>
+                        <p>請在左側地圖上點擊任何一個點位，或是從點位列表中選擇，即可進入 360° 全景街景體驗。</p>
+                    </div>
+                    <span class="loader" id="placeholder-loader" style="display: none;"></span>
+                </div>
+
+                <!-- Pannellum Mount -->
+                <div id="panorama-viewer"></div>
+                
+            </div>
+
+            <!-- Collapsible Original Images Drawer (Debugging & Details) -->
+            <div class="raw-images-panel" id="drawer-raw-images">
+                <div class="raw-header" id="drawer-header">
+                    <h4>
+                        <svg viewBox="0 0 24 24">
+                            <path d="M7 10l5 5 5-5z"/>
+                        </svg>
+                        相機原始圖像 (0° / 90° / 180° / 270°)
+                    </h4>
+                </div>
+                <div class="raw-grid" id="raw-images-grid">
+                    <!-- Dynamic rendering by JS -->
+                </div>
+            </div>
+            
+        </section>
+        
+    </main>
+
+    <!-- Leaflet.js JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Pannellum JS -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    
+    <!-- Custom Application Control Script -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
