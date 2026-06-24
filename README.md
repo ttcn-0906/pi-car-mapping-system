@@ -1,4 +1,4 @@
-# Aether Maps - 360° Panorama Street View System
+# Mapping System - 360° Panorama Street View System
 
 A custom, Google Map-like street view system written in Python. It provides a REST API for data collection vehicles to upload coordinates and directional photos, stitches them into 360° panoramas in the background, and offers a beautiful, interactive web-based dashboard to explore the path and street view waypoints.
 
@@ -36,8 +36,7 @@ A custom, Google Map-like street view system written in Python. It provides a RE
 │   ├── uploads/          # Directory containing raw uploaded images
 │   └── panoramas/        # Directory containing stitched output panoramas
 ├── mock_collector.py     # Simulation script uploading synthetic PIL-generated path nodes
-├── requirements.txt      # Python dependencies list
-└── venv/                 # Virtual environment folder
+└── requirements.txt      # Python dependencies list
 ```
 
 ---
